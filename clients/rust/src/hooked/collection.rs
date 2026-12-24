@@ -38,18 +38,24 @@ impl Collection {
             &data[plugin_header.plugin_registry_offset as usize..],
         )?;
 
-        let plugin_list = registry_records_to_plugin_list(&plugin_registry.registry, data)?;
-        let external_plugin_adapter_list = registry_records_to_external_plugin_adapter_list(
+        // Build in the box: `PluginsList` is too large to move through the SBF stack frame.
+        let mut collection = Box::new(Self {
+            base,
+            plugin_list: PluginsList::default(),
+            external_plugin_adapter_list: ExternalPluginAdaptersList::default(),
+            plugin_header: Some(plugin_header),
+        });
+        registry_records_to_plugin_list(
+            &plugin_registry.registry,
+            data,
+            &mut collection.plugin_list,
+        )?;
+        collection.external_plugin_adapter_list = registry_records_to_external_plugin_adapter_list(
             &plugin_registry.external_registry,
             data,
         )?;
 
-        Ok(Box::new(Self {
-            base,
-            plugin_list,
-            external_plugin_adapter_list,
-            plugin_header: Some(plugin_header),
-        }))
+        Ok(collection)
     }
 
     #[inline(always)]

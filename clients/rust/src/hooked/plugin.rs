@@ -255,119 +255,118 @@ pub fn list_plugins(account_data: &[u8]) -> Result<Vec<PluginType>, std::io::Err
         .collect())
 }
 
-// Convert a slice of `RegistryRecordSafe` into the `PluginsList` type, dropping any unknown
-// plugins (i.e. `PluginType`s that are too new for this client to know about).
+// Fill `acc` from a slice of `RegistryRecordSafe`, dropping any unknown plugins (i.e.
+// `PluginType`s that are too new for this client to know about). `PluginsList` is filled in
+// place because moving it by value overflows the 4 KB SBF stack frame.
 pub(crate) fn registry_records_to_plugin_list(
     registry_records: &[RegistryRecordSafe],
     account_data: &[u8],
-) -> Result<PluginsList, std::io::Error> {
-    let result = registry_records
-        .iter()
-        .try_fold(PluginsList::default(), |mut acc, record| {
-            if PluginType::from_u8(record.plugin_type).is_some() {
-                let authority: BaseAuthority = record.authority.clone().into();
-                let base = BasePlugin {
-                    authority,
-                    offset: Some(record.offset),
-                };
-                let plugin = Plugin::deserialize(&mut &account_data[record.offset as usize..])?;
+    acc: &mut PluginsList,
+) -> Result<(), std::io::Error> {
+    for record in registry_records {
+        if PluginType::from_u8(record.plugin_type).is_some() {
+            let authority: BaseAuthority = record.authority.clone().into();
+            let base = BasePlugin {
+                authority,
+                offset: Some(record.offset),
+            };
+            let plugin = Plugin::deserialize(&mut &account_data[record.offset as usize..])?;
 
-                match plugin {
-                    Plugin::Royalties(royalties) => {
-                        acc.royalties = Some(RoyaltiesPlugin { base, royalties });
-                    }
-                    Plugin::FreezeDelegate(freeze_delegate) => {
-                        acc.freeze_delegate = Some(FreezeDelegatePlugin {
-                            base,
-                            freeze_delegate,
-                        });
-                    }
-                    Plugin::BurnDelegate(burn_delegate) => {
-                        acc.burn_delegate = Some(BurnDelegatePlugin {
-                            base,
-                            burn_delegate,
-                        });
-                    }
-                    Plugin::TransferDelegate(transfer_delegate) => {
-                        acc.transfer_delegate = Some(TransferDelegatePlugin {
-                            base,
-                            transfer_delegate,
-                        });
-                    }
-                    Plugin::UpdateDelegate(update_delegate) => {
-                        acc.update_delegate = Some(UpdateDelegatePlugin {
-                            base,
-                            update_delegate,
-                        });
-                    }
-                    Plugin::PermanentFreezeDelegate(permanent_freeze_delegate) => {
-                        acc.permanent_freeze_delegate = Some(PermanentFreezeDelegatePlugin {
-                            base,
-                            permanent_freeze_delegate,
-                        });
-                    }
-                    Plugin::Attributes(attributes) => {
-                        acc.attributes = Some(AttributesPlugin { base, attributes });
-                    }
-                    Plugin::PermanentTransferDelegate(permanent_transfer_delegate) => {
-                        acc.permanent_transfer_delegate = Some(PermanentTransferDelegatePlugin {
-                            base,
-                            permanent_transfer_delegate,
-                        })
-                    }
-                    Plugin::PermanentBurnDelegate(permanent_burn_delegate) => {
-                        acc.permanent_burn_delegate = Some(PermanentBurnDelegatePlugin {
-                            base,
-                            permanent_burn_delegate,
-                        })
-                    }
-                    Plugin::Edition(edition) => acc.edition = Some(EditionPlugin { base, edition }),
-                    Plugin::MasterEdition(master_edition) => {
-                        acc.master_edition = Some(MasterEditionPlugin {
-                            base,
-                            master_edition,
-                        })
-                    }
-                    Plugin::AddBlocker(add_blocker) => {
-                        acc.add_blocker = Some(AddBlockerPlugin { base, add_blocker })
-                    }
-                    Plugin::ImmutableMetadata(immutable_metadata) => {
-                        acc.immutable_metadata = Some(ImmutableMetadataPlugin {
-                            base,
-                            immutable_metadata,
-                        })
-                    }
-                    Plugin::VerifiedCreators(verified_creators) => {
-                        acc.verified_creators = Some(VerifiedCreatorsPlugin {
-                            base,
-                            verified_creators,
-                        })
-                    }
-                    Plugin::Autograph(autograph) => {
-                        acc.autograph = Some(AutographPlugin { base, autograph })
-                    }
-                    Plugin::BubblegumV2(bubblegum_v2) => {
-                        acc.bubblegum_v2 = Some(BubblegumV2Plugin { base, bubblegum_v2 })
-                    }
-                    Plugin::Groups(groups) => acc.groups = Some(GroupsPlugin { base, groups }),
-                    Plugin::FreezeExecute(freeze_execute) => {
-                        acc.freeze_execute = Some(FreezeExecutePlugin {
-                            base,
-                            freeze_execute,
-                        })
-                    }
-                    Plugin::PermanentFreezeExecute(permanent_freeze_execute) => {
-                        acc.permanent_freeze_execute = Some(PermanentFreezeExecutePlugin {
-                            base,
-                            permanent_freeze_execute,
-                        })
-                    }
+            match plugin {
+                Plugin::Royalties(royalties) => {
+                    acc.royalties = Some(RoyaltiesPlugin { base, royalties });
+                }
+                Plugin::FreezeDelegate(freeze_delegate) => {
+                    acc.freeze_delegate = Some(FreezeDelegatePlugin {
+                        base,
+                        freeze_delegate,
+                    });
+                }
+                Plugin::BurnDelegate(burn_delegate) => {
+                    acc.burn_delegate = Some(BurnDelegatePlugin {
+                        base,
+                        burn_delegate,
+                    });
+                }
+                Plugin::TransferDelegate(transfer_delegate) => {
+                    acc.transfer_delegate = Some(TransferDelegatePlugin {
+                        base,
+                        transfer_delegate,
+                    });
+                }
+                Plugin::UpdateDelegate(update_delegate) => {
+                    acc.update_delegate = Some(UpdateDelegatePlugin {
+                        base,
+                        update_delegate,
+                    });
+                }
+                Plugin::PermanentFreezeDelegate(permanent_freeze_delegate) => {
+                    acc.permanent_freeze_delegate = Some(PermanentFreezeDelegatePlugin {
+                        base,
+                        permanent_freeze_delegate,
+                    });
+                }
+                Plugin::Attributes(attributes) => {
+                    acc.attributes = Some(AttributesPlugin { base, attributes });
+                }
+                Plugin::PermanentTransferDelegate(permanent_transfer_delegate) => {
+                    acc.permanent_transfer_delegate = Some(PermanentTransferDelegatePlugin {
+                        base,
+                        permanent_transfer_delegate,
+                    })
+                }
+                Plugin::PermanentBurnDelegate(permanent_burn_delegate) => {
+                    acc.permanent_burn_delegate = Some(PermanentBurnDelegatePlugin {
+                        base,
+                        permanent_burn_delegate,
+                    })
+                }
+                Plugin::Edition(edition) => acc.edition = Some(EditionPlugin { base, edition }),
+                Plugin::MasterEdition(master_edition) => {
+                    acc.master_edition = Some(MasterEditionPlugin {
+                        base,
+                        master_edition,
+                    })
+                }
+                Plugin::AddBlocker(add_blocker) => {
+                    acc.add_blocker = Some(AddBlockerPlugin { base, add_blocker })
+                }
+                Plugin::ImmutableMetadata(immutable_metadata) => {
+                    acc.immutable_metadata = Some(ImmutableMetadataPlugin {
+                        base,
+                        immutable_metadata,
+                    })
+                }
+                Plugin::VerifiedCreators(verified_creators) => {
+                    acc.verified_creators = Some(VerifiedCreatorsPlugin {
+                        base,
+                        verified_creators,
+                    })
+                }
+                Plugin::Autograph(autograph) => {
+                    acc.autograph = Some(AutographPlugin { base, autograph })
+                }
+                Plugin::BubblegumV2(bubblegum_v2) => {
+                    acc.bubblegum_v2 = Some(BubblegumV2Plugin { base, bubblegum_v2 })
+                }
+                Plugin::Groups(groups) => acc.groups = Some(GroupsPlugin { base, groups }),
+                Plugin::FreezeExecute(freeze_execute) => {
+                    acc.freeze_execute = Some(FreezeExecutePlugin {
+                        base,
+                        freeze_execute,
+                    })
+                }
+                Plugin::PermanentFreezeExecute(permanent_freeze_execute) => {
+                    acc.permanent_freeze_execute = Some(PermanentFreezeExecutePlugin {
+                        base,
+                        permanent_freeze_execute,
+                    })
                 }
             }
-            Ok(acc)
-        });
+        }
+    }
 
-    result
+    Ok(())
 }
 
 // Convert a slice of `AdapterRegistryRecordSafe` into the `ExternalPluginAdaptersList` type, dropping any unknown
