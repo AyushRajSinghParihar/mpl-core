@@ -261,113 +261,113 @@ pub(crate) fn registry_records_to_plugin_list(
     registry_records: &[RegistryRecordSafe],
     account_data: &[u8],
 ) -> Result<PluginsList, std::io::Error> {
-    let result = registry_records
-        .iter()
-        .try_fold(PluginsList::default(), |mut acc, record| {
-            if PluginType::from_u8(record.plugin_type).is_some() {
-                let authority: BaseAuthority = record.authority.clone().into();
-                let base = BasePlugin {
-                    authority,
-                    offset: Some(record.offset),
-                };
-                let plugin = Plugin::deserialize(&mut &account_data[record.offset as usize..])?;
+    let mut result = PluginsList::default();
+    // A plain loop avoids try_fold's by-value copies of the large `PluginsList`, which
+    // pushed this function's frame past the 4KB SBF stack limit.
+    for record in registry_records {
+        if PluginType::from_u8(record.plugin_type).is_some() {
+            let authority: BaseAuthority = record.authority.clone().into();
+            let base = BasePlugin {
+                authority,
+                offset: Some(record.offset),
+            };
+            let plugin = Plugin::deserialize(&mut &account_data[record.offset as usize..])?;
 
-                match plugin {
-                    Plugin::Royalties(royalties) => {
-                        acc.royalties = Some(RoyaltiesPlugin { base, royalties });
-                    }
-                    Plugin::FreezeDelegate(freeze_delegate) => {
-                        acc.freeze_delegate = Some(FreezeDelegatePlugin {
-                            base,
-                            freeze_delegate,
-                        });
-                    }
-                    Plugin::BurnDelegate(burn_delegate) => {
-                        acc.burn_delegate = Some(BurnDelegatePlugin {
-                            base,
-                            burn_delegate,
-                        });
-                    }
-                    Plugin::TransferDelegate(transfer_delegate) => {
-                        acc.transfer_delegate = Some(TransferDelegatePlugin {
-                            base,
-                            transfer_delegate,
-                        });
-                    }
-                    Plugin::UpdateDelegate(update_delegate) => {
-                        acc.update_delegate = Some(UpdateDelegatePlugin {
-                            base,
-                            update_delegate,
-                        });
-                    }
-                    Plugin::PermanentFreezeDelegate(permanent_freeze_delegate) => {
-                        acc.permanent_freeze_delegate = Some(PermanentFreezeDelegatePlugin {
-                            base,
-                            permanent_freeze_delegate,
-                        });
-                    }
-                    Plugin::Attributes(attributes) => {
-                        acc.attributes = Some(AttributesPlugin { base, attributes });
-                    }
-                    Plugin::PermanentTransferDelegate(permanent_transfer_delegate) => {
-                        acc.permanent_transfer_delegate = Some(PermanentTransferDelegatePlugin {
-                            base,
-                            permanent_transfer_delegate,
-                        })
-                    }
-                    Plugin::PermanentBurnDelegate(permanent_burn_delegate) => {
-                        acc.permanent_burn_delegate = Some(PermanentBurnDelegatePlugin {
-                            base,
-                            permanent_burn_delegate,
-                        })
-                    }
-                    Plugin::Edition(edition) => acc.edition = Some(EditionPlugin { base, edition }),
-                    Plugin::MasterEdition(master_edition) => {
-                        acc.master_edition = Some(MasterEditionPlugin {
-                            base,
-                            master_edition,
-                        })
-                    }
-                    Plugin::AddBlocker(add_blocker) => {
-                        acc.add_blocker = Some(AddBlockerPlugin { base, add_blocker })
-                    }
-                    Plugin::ImmutableMetadata(immutable_metadata) => {
-                        acc.immutable_metadata = Some(ImmutableMetadataPlugin {
-                            base,
-                            immutable_metadata,
-                        })
-                    }
-                    Plugin::VerifiedCreators(verified_creators) => {
-                        acc.verified_creators = Some(VerifiedCreatorsPlugin {
-                            base,
-                            verified_creators,
-                        })
-                    }
-                    Plugin::Autograph(autograph) => {
-                        acc.autograph = Some(AutographPlugin { base, autograph })
-                    }
-                    Plugin::BubblegumV2(bubblegum_v2) => {
-                        acc.bubblegum_v2 = Some(BubblegumV2Plugin { base, bubblegum_v2 })
-                    }
-                    Plugin::Groups(groups) => acc.groups = Some(GroupsPlugin { base, groups }),
-                    Plugin::FreezeExecute(freeze_execute) => {
-                        acc.freeze_execute = Some(FreezeExecutePlugin {
-                            base,
-                            freeze_execute,
-                        })
-                    }
-                    Plugin::PermanentFreezeExecute(permanent_freeze_execute) => {
-                        acc.permanent_freeze_execute = Some(PermanentFreezeExecutePlugin {
-                            base,
-                            permanent_freeze_execute,
-                        })
-                    }
+            match plugin {
+                Plugin::Royalties(royalties) => {
+                    result.royalties = Some(RoyaltiesPlugin { base, royalties });
+                }
+                Plugin::FreezeDelegate(freeze_delegate) => {
+                    result.freeze_delegate = Some(FreezeDelegatePlugin {
+                        base,
+                        freeze_delegate,
+                    });
+                }
+                Plugin::BurnDelegate(burn_delegate) => {
+                    result.burn_delegate = Some(BurnDelegatePlugin {
+                        base,
+                        burn_delegate,
+                    });
+                }
+                Plugin::TransferDelegate(transfer_delegate) => {
+                    result.transfer_delegate = Some(TransferDelegatePlugin {
+                        base,
+                        transfer_delegate,
+                    });
+                }
+                Plugin::UpdateDelegate(update_delegate) => {
+                    result.update_delegate = Some(UpdateDelegatePlugin {
+                        base,
+                        update_delegate,
+                    });
+                }
+                Plugin::PermanentFreezeDelegate(permanent_freeze_delegate) => {
+                    result.permanent_freeze_delegate = Some(PermanentFreezeDelegatePlugin {
+                        base,
+                        permanent_freeze_delegate,
+                    });
+                }
+                Plugin::Attributes(attributes) => {
+                    result.attributes = Some(AttributesPlugin { base, attributes });
+                }
+                Plugin::PermanentTransferDelegate(permanent_transfer_delegate) => {
+                    result.permanent_transfer_delegate = Some(PermanentTransferDelegatePlugin {
+                        base,
+                        permanent_transfer_delegate,
+                    })
+                }
+                Plugin::PermanentBurnDelegate(permanent_burn_delegate) => {
+                    result.permanent_burn_delegate = Some(PermanentBurnDelegatePlugin {
+                        base,
+                        permanent_burn_delegate,
+                    })
+                }
+                Plugin::Edition(edition) => result.edition = Some(EditionPlugin { base, edition }),
+                Plugin::MasterEdition(master_edition) => {
+                    result.master_edition = Some(MasterEditionPlugin {
+                        base,
+                        master_edition,
+                    })
+                }
+                Plugin::AddBlocker(add_blocker) => {
+                    result.add_blocker = Some(AddBlockerPlugin { base, add_blocker })
+                }
+                Plugin::ImmutableMetadata(immutable_metadata) => {
+                    result.immutable_metadata = Some(ImmutableMetadataPlugin {
+                        base,
+                        immutable_metadata,
+                    })
+                }
+                Plugin::VerifiedCreators(verified_creators) => {
+                    result.verified_creators = Some(VerifiedCreatorsPlugin {
+                        base,
+                        verified_creators,
+                    })
+                }
+                Plugin::Autograph(autograph) => {
+                    result.autograph = Some(AutographPlugin { base, autograph })
+                }
+                Plugin::BubblegumV2(bubblegum_v2) => {
+                    result.bubblegum_v2 = Some(BubblegumV2Plugin { base, bubblegum_v2 })
+                }
+                Plugin::Groups(groups) => result.groups = Some(GroupsPlugin { base, groups }),
+                Plugin::FreezeExecute(freeze_execute) => {
+                    result.freeze_execute = Some(FreezeExecutePlugin {
+                        base,
+                        freeze_execute,
+                    })
+                }
+                Plugin::PermanentFreezeExecute(permanent_freeze_execute) => {
+                    result.permanent_freeze_execute = Some(PermanentFreezeExecutePlugin {
+                        base,
+                        permanent_freeze_execute,
+                    })
                 }
             }
-            Ok(acc)
-        });
+        }
+    }
 
-    result
+    Ok(result)
 }
 
 // Convert a slice of `AdapterRegistryRecordSafe` into the `ExternalPluginAdaptersList` type, dropping any unknown
@@ -538,4 +538,112 @@ pub(crate) fn find_external_plugin_adapter<'b>(
     }
 
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::{Attribute, Attributes, FreezeDelegate, PermanentBurnDelegate};
+
+    fn record(plugin_type: u8, authority: PluginAuthority, offset: usize) -> RegistryRecordSafe {
+        RegistryRecordSafe {
+            plugin_type,
+            authority,
+            offset: offset as u64,
+        }
+    }
+
+    #[test]
+    fn registry_records_to_plugin_list_fills_known_plugins_and_skips_unknown() {
+        let freeze =
+            borsh::to_vec(&Plugin::FreezeDelegate(FreezeDelegate { frozen: true })).unwrap();
+        let attributes = borsh::to_vec(&Plugin::Attributes(Attributes {
+            attribute_list: vec![Attribute {
+                key: "k".to_string(),
+                value: "v".to_string(),
+            }],
+        }))
+        .unwrap();
+        let burn = borsh::to_vec(&Plugin::PermanentBurnDelegate(PermanentBurnDelegate {})).unwrap();
+
+        // Unknown plugin types are skipped without reading their data, so point one at garbage.
+        let mut data = vec![0xff; 4];
+        let freeze_offset = data.len();
+        data.extend_from_slice(&freeze);
+        let attributes_offset = data.len();
+        data.extend_from_slice(&attributes);
+        let burn_offset = data.len();
+        data.extend_from_slice(&burn);
+
+        let records = [
+            record(u8::MAX, PluginAuthority::Owner, 0),
+            record(
+                PluginType::FreezeDelegate as u8,
+                PluginAuthority::Owner,
+                freeze_offset,
+            ),
+            record(
+                PluginType::Attributes as u8,
+                PluginAuthority::UpdateAuthority,
+                attributes_offset,
+            ),
+            record(
+                PluginType::PermanentBurnDelegate as u8,
+                PluginAuthority::None,
+                burn_offset,
+            ),
+        ];
+
+        let list = registry_records_to_plugin_list(&records, &data).unwrap();
+
+        assert_eq!(
+            list.freeze_delegate,
+            Some(FreezeDelegatePlugin {
+                base: BasePlugin {
+                    authority: PluginAuthority::Owner.into(),
+                    offset: Some(freeze_offset as u64),
+                },
+                freeze_delegate: FreezeDelegate { frozen: true },
+            })
+        );
+        assert_eq!(
+            list.attributes,
+            Some(AttributesPlugin {
+                base: BasePlugin {
+                    authority: PluginAuthority::UpdateAuthority.into(),
+                    offset: Some(attributes_offset as u64),
+                },
+                attributes: Attributes {
+                    attribute_list: vec![Attribute {
+                        key: "k".to_string(),
+                        value: "v".to_string(),
+                    }],
+                },
+            })
+        );
+        assert_eq!(
+            list.permanent_burn_delegate,
+            Some(PermanentBurnDelegatePlugin {
+                base: BasePlugin {
+                    authority: PluginAuthority::None.into(),
+                    offset: Some(burn_offset as u64),
+                },
+                permanent_burn_delegate: PermanentBurnDelegate {},
+            })
+        );
+        assert!(list.royalties.is_none());
+        assert!(list.burn_delegate.is_none());
+        assert!(list.transfer_delegate.is_none());
+    }
+
+    #[test]
+    fn registry_records_to_plugin_list_returns_error_for_bad_plugin_data() {
+        let records = [record(
+            PluginType::FreezeDelegate as u8,
+            PluginAuthority::Owner,
+            0,
+        )];
+
+        assert!(registry_records_to_plugin_list(&records, &[0xff]).is_err());
+    }
 }

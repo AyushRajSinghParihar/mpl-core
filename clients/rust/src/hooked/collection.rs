@@ -28,6 +28,8 @@ impl Collection {
         }))
     }
 
+    // Keeps the large plugin lists out of `deserialize`'s SBF stack frame.
+    #[inline(never)]
     fn deserialize_with_plugins(
         data: &[u8],
         base: BaseCollectionV1,
