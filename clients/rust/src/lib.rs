@@ -2,6 +2,8 @@
 extern crate anchor_lang_0_31 as anchor_lang;
 #[cfg(all(feature = "anchor", feature = "anchor-0-32"))]
 extern crate anchor_lang_0_32 as anchor_lang;
+#[cfg(all(feature = "anchor-1", not(feature = "anchor")))]
+extern crate anchor_lang_1 as anchor_lang;
 #[cfg(not(feature = "anchor"))]
 extern crate borsh1 as borsh;
 #[cfg(feature = "anchor")]

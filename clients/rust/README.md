@@ -10,6 +10,25 @@ From your project folder:
 cargo add mpl-core
 ```
 
+## Using with Anchor
+
+`Account<BaseAssetV1>` and `Account<BaseCollectionV1>` need the feature for your `anchor-lang` version:
+
+| `anchor-lang` | `mpl-core` dependency |
+| --- | --- |
+| 0.31 | `default-features = false, features = ["anchor"]` |
+| 0.32 | `default-features = false, features = ["anchor-0-32"]` |
+| 1.x | `features = ["anchor-1"]` |
+
+`anchor-1` can't be combined with `anchor` or `anchor-0-32`.
+
+With Anchor 1.x, also add `mpl-core/idl-build` to the `idl-build` feature of your program:
+
+```toml
+[features]
+idl-build = ["anchor-lang/idl-build", "mpl-core/idl-build"]
+```
+
 ## Structure
 
 The client SDK is divided into several modules:

@@ -77,7 +77,7 @@ impl BaseCollectionV1 {
 
 /// Anchor implementations that enable using `Account<BaseAssetV1>` and `Account<BaseCollectionV1>`
 /// in Anchor programs.
-#[cfg(feature = "anchor")]
+#[cfg(any(feature = "anchor", feature = "anchor-1"))]
 mod anchor_impl {
     use super::*;
     use anchor_lang::{
@@ -128,6 +128,13 @@ mod anchor_impl {
             crate::ID
         }
     }
+
+    // The accounts belong to mpl-core, so they are left out of the IDL of the program using them.
+    #[cfg(all(feature = "anchor-1", feature = "idl-build"))]
+    impl anchor_lang::IdlBuild for BaseAssetV1 {}
+
+    #[cfg(all(feature = "anchor-1", feature = "idl-build"))]
+    impl anchor_lang::IdlBuild for BaseCollectionV1 {}
 }
 
 impl DataBlob for BaseAssetV1 {

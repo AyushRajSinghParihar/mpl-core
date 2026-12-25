@@ -15,6 +15,9 @@ export SBF_OUT_DIR="${WORKING_DIR}/${PROGRAMS_OUTPUT}"
 # client SDK tests
 cd ${WORKING_DIR}/clients/rust
 
+# The Anchor 1 account traits are not part of the default features.
+cargo test --features anchor-1,idl-build --test anchor_1 || exit 1
+
 if [ ! "$(command -v $SOLFMT)" = "" ]; then
     CARGO_TERM_COLOR=always cargo test-sbf --sbf-out-dir ${WORKING_DIR}/${PROGRAMS_OUTPUT} ${ARGS} 2>&1 | ${SOLFMT} -- --nocapture
 else
